@@ -1,0 +1,115 @@
+python3 molnft_rpc_statbench.py --iterations 30 --json rpc_stats.json
+Resolving tokens via GLAST ...
+  100D     -> token #1         CRYSTAL STRUCTURE OF THE HIGHLY DISTORTED CH
+  101D     -> token #2         REFINEMENT OF NETROPSIN BOUND TO DNA: BIAS A
+  1CRN     -> token #3429      WATER STRUCTURE OF A HYDROPHOBIC PROTEIN AT 
+  4HHB     -> token #93945     THE CRYSTAL STRUCTURE OF HUMAN DEOXYHAEMOGLO
+  102M     -> token #6         SPERM WHALE MYOGLOBIN H64A AQUOMET AT PH 9.0
+  1AKE     -> token #886       STRUCTURE OF THE COMPLEX BETWEEN ADENYLATE K
+  1AON     -> token #1019      CRYSTAL STRUCTURE OF THE ASYMMETRIC CHAPERON
+  1FNT     -> token #6808      CRYSTAL STRUCTURE OF THE 20S PROTEASOME FROM
+                                              
+====================================================================================
+  MolNFT RPC STATISTICAL BENCHMARK  —  FETCH BY NFTID (RPC read only)
+====================================================================================
+  contract   : 0xd58B01f6C18086e5202cdC5D7Ad3E41790360102
+  method     : combined   iterations: 30
+  molecules  : 8   endpoints: 4
+               - balancer           https://rpc.genesisl1.org  [RPC]
+               - remote-node-direct https://rpca.genesisl1.org  [RPC]
+               - localhost          http://localhost:8545  [RPC]
+               - RCSB-base          https://models.rcsb.org/{id_lower}.bcif  [HTTP baseline]
+
+------------------------------------------------------------------------------------
+  MOLECULES (measured, decompressed BCIF size)
+  idcode     token    tier       size   title
+  1CRN        3429  medium    151.0KB   WATER STRUCTURE OF A HYDROPHOBIC PROTEIN AT 
+  100D           1  medium    165.5KB   CRYSTAL STRUCTURE OF THE HIGHLY DISTORTED CH
+  101D           2  medium    173.1KB   REFINEMENT OF NETROPSIN BOUND TO DNA: BIAS A
+  102M           6  medium    219.6KB   SPERM WHALE MYOGLOBIN H64A AQUOMET AT PH 9.0
+  1AKE         886  medium    330.6KB   STRUCTURE OF THE COMPLEX BETWEEN ADENYLATE K
+  4HHB       93945  medium    518.5KB   THE CRYSTAL STRUCTURE OF HUMAN DEOXYHAEMOGLO
+  1AON        1019   large      2.8MB   CRYSTAL STRUCTURE OF THE ASYMMETRIC CHAPERON
+  1FNT        6808   large      3.3MB   CRYSTAL STRUCTURE OF THE 20S PROTEASOME FROM
+
+------------------------------------------------------------------------------------
+  PER-ENDPOINT LATENCY (ms) — pooled over all molecules & iterations
+  endpoint              n   ok%   median     mean      p95      p99      SD    CV%   skew   tail
+  balancer            240   100  1,141.1  1,992.7  5,473.7  6,909.8 1,641.5     82   1.56   6.06
+  remote-node-direct  240   100    543.4    612.1  1,019.4  1,079.4   237.4     39   0.52   1.99
+  localhost           240   100     59.9     54.9    107.8    125.2    31.5     57   0.27   2.09
+  RCSB-base           240   100     85.4    116.2    224.3    248.7    60.5     52   1.01   2.91
+  (CV%=SD/mean; skew>0 right-tailed; tail=p99/p50)
+
+  95% CONFIDENCE INTERVALS
+  endpoint                       median [95% CI]               mean [95% CI]
+  balancer            1,141.1 [1,084.0, 1,215.4]  1,992.7 [1,783.9, 2,201.4]
+  remote-node-direct        543.4 [521.5, 608.2]        612.1 [581.9, 642.3]
+  localhost                    59.9 [48.7, 63.1]           54.9 [50.9, 58.9]
+  RCSB-base                    85.4 [82.5, 96.1]        116.2 [108.6, 123.9]
+
+------------------------------------------------------------------------------------
+  PER-MOLECULE MEDIAN LATENCY (ms)
+  idcode    tier         balancer remote-node-dire        localhost        RCSB-base   title
+  1CRN    medium            892.6            407.8             38.8             75.6   WATER STRUCTURE OF A H
+  100D    medium          1,001.5            327.9             22.7             79.0   CRYSTAL STRUCTURE OF T
+  101D    medium            994.8            418.6             40.9             79.7   REFINEMENT OF NETROPSI
+  102M    medium            977.3            515.9             40.3             76.6   SPERM WHALE MYOGLOBIN 
+  1AKE    medium          1,082.9            608.9             58.8             98.6   STRUCTURE OF THE COMPL
+  4HHB    medium          1,409.0            711.7             63.3            117.0   THE CRYSTAL STRUCTURE 
+  1AON     large          4,032.5            972.2             87.4            196.8   CRYSTAL STRUCTURE OF T
+  1FNT     large          5,066.9            990.1             90.9            223.5   CRYSTAL STRUCTURE OF T
+
+------------------------------------------------------------------------------------
+  RELIABILITY
+  balancer           240/240 ok (100.0%)   errors: none
+  remote-node-direct 240/240 ok (100.0%)   errors: none
+  localhost          240/240 ok (100.0%)   errors: none
+  RCSB-base          240/240 ok (100.0%)   errors: none
+
+------------------------------------------------------------------------------------
+  RPC COMPARISON  (RPC endpoints only; paired on molecules)
+  Relative latency index (1.00 = fastest per molecule, geomean):
+     localhost          1.000
+     remote-node-direct 11.375
+     balancer           29.850
+
+  Kruskal-Wallis (size-normalised latencies across RPCs): H=635.59, p=9.61e-139  -> significant
+
+  Pairwise (A vs B): median ratio A/B [95% CI], Mann-Whitney p, Cliff's delta, Wilcoxon p
+     balancer          / remote-node-direct ratio 2.624 [2.078, 3.414]  MW p=2.18e-78  d=0.99  Wilcoxon p=0.008
+     balancer          / localhost         ratio 29.850 [23.278, 39.351]  MW p=4.12e-80  d=1.00  Wilcoxon p=0.008
+     remote-node-direct / localhost         ratio 11.375 [10.628, 12.404]  MW p=4.12e-80  d=1.00  Wilcoxon p=0.008
+
+------------------------------------------------------------------------------------
+  MolNFT vs RCSB  (same molecules; identical BCIF; fetch by NFTID vs direct GET)
+  ratio = RPC median / RCSB median  (<1.00 => MolNFT FASTER than RCSB). paired.
+  RPC vs RCSB                 ratio [95% CI]     win      MW p  delta     Wx   sml/med/lrg
+  localhost                0.468 [0.40,0.53]     8/8   3.5e-62  -0.88   0.01   n/a/0.48/0.43
+  remote-node-direct       5.329 [4.77,5.93]     0/8   4.1e-80   1.00   0.01   n/a/5.57/4.68
+  balancer              13.985 [11.96,17.03]     0/8   4.1e-80   1.00   0.01   n/a/12.11/21.55
+  win = molecules where MolNFT beat RCSB; per-tier ratios show how the
+  advantage scales with structure size (MolNFT ships gzip; RCSB ships full bcif).
+
+------------------------------------------------------------------------------------
+  SCALING — latency vs on-chain payload size (OLS on per-molecule medians)
+  endpoint             base ms     ms/KB     R^2  Spearman rho        p
+  balancer               799.0     5.717   0.999         0.905    0.002
+  remote-node-direct     459.2     0.807   0.837         0.976    0.000
+  localhost               40.4     0.076   0.799         0.952    0.000
+  RCSB-base               76.1     0.043   0.976         0.929    0.001
+
+------------------------------------------------------------------------------------
+  STATISTICAL CONCLUSION
+  * FASTEST RPC: 'localhost' — relative latency index 1.000 (fastest per molecule, size-normalised).
+      vs 'balancer': ~96.6% faster (median), significant (MW p=4.1e-80), effect d=1.00.
+      vs 'remote-node-direct': ~91.2% faster (median), significant (MW p=4.1e-80), effect d=1.00.
+  * MolNFT vs RCSB (fetch by NFTID): best RPC 'localhost' is ~53.2% FASTER than RCSB (ratio 0.468 [0.397, 0.533]), significant (MW p=3.5e-62); won 8/8 molecules.
+      by size tier (RPC/RCSB): medium 0.48x, large 0.43x (<1 = MolNFT faster).
+  * MOST CONSISTENT RPC: 'remote-node-direct' — lowest dispersion (CV 38.8%, tail p99/p50 1.99).
+  * RELIABILITY: all RPCs served 100% of requests.
+  * RPCs differ significantly overall (Kruskal-Wallis p=9.6e-139); the ranking is statistically supported.
+  * Caveat: the localhost node has no network hop, so it is expected to lead on
+    latency; the balancer/remote comparison is the network-fair one. Point-in-time.
+
+====================================================================================
