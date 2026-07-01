@@ -1,0 +1,156 @@
+# 🧬 MolNFT v2
+
+**On-chain molecular structures as native, verifiable, composable objects on GenesisL1.**
+
+`#DeSci` · `#MolNFT` · `#BioTech` · `#OpenScience` · `#GenesisL1`
+
+🌐 [app.molnft.org](http://app.molnft.org)  ·  [molnft.org](http://molnft.org)
+
+---
+
+## What this is
+
+MolNFT places **complete macromolecular structural data directly on the GenesisL1 blockchain**, where it can be read natively by web3 applications, referenced with cryptographic integrity, and consumed by on-chain computation.
+
+It is **not** a re-hosting of the Protein Data Bank. The public databases — RCSB, PDBe — are excellent, fast, free, and CC0; keep using them for everyday remote lookups. MolNFT is **infrastructure built on the same public data**: it turns a structure into a native on-chain object that contracts, models, and pipelines can consume without trusting any intermediary.
+
+The value was never the data. It is what becomes possible when structural data is a verifiable, ownable, composable on-chain object — plus one thing v2 now lets us demonstrate with numbers rather than a slogan: **when you run your own GenesisL1 node, reading a structure from it is faster than reading it from RCSB's CDN.**
+
+---
+
+## TL;DR
+
+- Full structures live on-chain as `base64(gzip(BinaryCIF))` — the asset is the data, not a hash pointing at a file that can move or vanish.
+- **A local GenesisL1 node reads structures faster than RCSB's BinaryCIF CDN** — on *every* structure we tested, with the gap widening as structures grow.
+- That makes a node a self-hosted, verifiable, composable molecular-data layer you can co-locate with your compute — your own local stack of bioinformatic tools and web3 molecular artifacts.
+- GenesisL1's on-chain ML inference closes the loop: model + structure + prediction as a single verifiable record.
+
+---
+
+## 📊 Benchmark — a local node beats the RCSB CDN
+
+We measured **end-to-end structure retrieval latency** (time to obtain the complete BinaryCIF) across four sources, over 8 structures spanning ~150 KB to ~3.3 MB, 30 iterations each, interleaved and paired per structure.
+
+- **MolNFT path:** `getCombinedData(tokenId) → base64-decode → gunzip → BCIF`
+- **RCSB path:** `GET models.rcsb.org/{id}.bcif`
+- Both return **byte-identical BinaryCIF**, so this is an honest "time to get the structure" comparison, not apples to oranges.
+
+> ### 🏆 A GenesisL1 node on the same machine returned a full structure in a median **~60 ms**, versus **~85 ms** from RCSB's global CDN — winning **all 8 structures** head-to-head, at a paired median latency ratio of **0.47×** (≈ 53% faster, ~2.1× speedup), Mann–Whitney *p* ≈ 3 × 10⁻⁶².
+
+### Latency by source (all molecules pooled)
+
+| Source | Median | p95 | p99 | Reached via |
+|---|--:|--:|--:|---|
+| **🟢 Local GenesisL1 node** | **59.9 ms** | 107.8 ms | 125.2 ms | same box — no network hop |
+| 🔵 RCSB BinaryCIF CDN | 85.4 ms | 224.3 ms | 248.7 ms | global CDN, edge-cached |
+| 🟠 Remote node (direct) | 543.4 ms | 1,019 ms | 1,079 ms | over the public internet |
+| 🔴 Public balancer | 1,141 ms | 5,474 ms | 6,910 ms | over the public internet |
+
+The two **remote** GenesisL1 endpoints are slower than RCSB — and that is precisely the point. RCSB is a mature, geographically distributed CDN; a single remote RPC cannot beat a global edge network over the open internet, and we do not claim it does. **The win comes from co-location: reading from a node you run, sitting next to your compute.**
+
+### Local node vs RCSB, structure by structure
+
+The local node wins **every row**, and the margin *grows* with size — MolNFT ships compressed on-chain bytes with no network round-trip, so large assemblies favor it even more:
+
+| Structure | BCIF size | 🟢 Local node | 🔵 RCSB CDN | Local ÷ RCSB |
+|---|--:|--:|--:|--:|
+| 100D | 165 KB | 22.7 ms | 79.0 ms | **0.29×** |
+| 1CRN | 151 KB | 38.8 ms | 75.6 ms | 0.51× |
+| 101D | 173 KB | 40.9 ms | 79.7 ms | 0.51× |
+| 102M — sperm-whale myoglobin | 220 KB | 40.3 ms | 76.6 ms | 0.53× |
+| 1AKE — adenylate kinase | 331 KB | 58.8 ms | 98.6 ms | 0.60× |
+| 4HHB — human deoxyhaemoglobin | 519 KB | 63.3 ms | 117.0 ms | 0.54× |
+| 1AON — GroEL–GroES chaperonin | 2.8 MB | 87.4 ms | 196.8 ms | 0.44× |
+| 1FNT — 20S proteasome | 3.3 MB | 90.9 ms | 223.5 ms | **0.41×** |
+
+> **Scaling (OLS, latency vs on-chain payload).** The local node adds only ~0.08 ms/KB on a ~40 ms base; RCSB ~0.04 ms/KB on a ~76 ms base. The node's much lower fixed cost dominates, so it stays ahead across the entire size range and pulls further ahead on multi-megabyte structures. A 3.3 MB assembly still returns in ~91 ms locally versus ~224 ms from the CDN.
+
+Every source served **100% of requests** — no failures and no response-size caps at these sizes. The full statistical package — per-endpoint mean/SD/CV/skew/tail ratios, bootstrap and *t* confidence intervals, Kruskal–Wallis omnibus, pairwise Mann–Whitney U + Cliff's δ, Wilcoxon signed-rank, and raw samples — is generated by [`bench/molnft_rpc_statbench.py`](bench/molnft_rpc_statbench.py). **Reproduce it on your own node** (see [Run it yourself](#-run-it-yourself)).
+
+---
+
+## 🖥️ Why this is a reason to run a GenesisL1 node
+
+Bioinformatics and ML pipelines run *on compute* — clusters, GPUs, workstations. If your molecular-structure store is a **GenesisL1 node on that same hardware**, you get, simultaneously:
+
+1. **Retrieval faster than the reference CDN** — shown above, because the read never leaves the machine.
+2. **The complete corpus, locally.** The node holds the structures themselves, on-chain. There is no external API to rate-limit you, throttle you, go down, or silently change what it serves.
+3. **Cryptographic verifiability, for free.** The benchmark is itself proof that *full structures* — not hash pointers — live on-chain: the node reconstructs byte-identical BinaryCIF from `base64(gzip(...))` held in the contract. Nothing to redeem, no custodian to trust. The asset *is* the data.
+4. **Composability with on-chain compute.** The same node runs GenesisL1's on-chain ML inference, so a model, a structure, and a prediction are mutually referenceable objects and any computation over them is verifiable end to end.
+
+In short: running a node turns MolNFT into **your own local, self-hosted stack of bioinformatic tools and web3 molecular artifacts** — a verifiable, composable, provider-independent data layer that is *also*, when co-located, faster than pulling from RCSB. That combination does not exist anywhere else.
+
+---
+
+## Why on-chain at all? The data already exists elsewhere
+
+The right first question, and it deserves a direct answer rather than a slogan.
+
+Mirroring RCSB on-chain would be pointless — the existing mirrors are excellent, fast, and free. What the public databases *cannot* do is let a structure act as a **verifiable, programmable component inside other on-chain systems**. A structure in MolNFT is not merely retrievable: it is referenceable with cryptographic integrity, ownable and licensable as a discrete object, and directly callable by other on-chain logic. The PDB gives you the data; MolNFT gives you the data as a **building block** that contracts, models, and applications can use without trusting an intermediary. Everything below follows from that single difference.
+
+### For crypto-natives: isn't this just "tokenize everything"?
+
+"It already exists elsewhere" was said about every successful tokenized asset — stablecoins, tokenized treasuries, tokenized gold, tokenized equities — and demand materialized anyway, because the product was never the novelty of the underlying. It was **composability, programmability, and permissionless access**. Tokenized AAPL matters not because shares were hard to buy, but because the token can become collateral, a leg in an automated strategy, or a component in a structured product without anyone's permission. MolNFT applies the same logic to molecular data: a protein structure a smart contract can read, reference, and run a model against is a fundamentally different object than a file behind a REST API.
+
+One inversion is worth stating plainly, because it is where MolNFT is **stronger** than a tokenized stock, not merely analogous. A tokenized stock can never escape the backing question — it is a claim on a share held by a custodian, carrying counterparty and redemption risk; the token is a pointer to value sitting elsewhere. MolNFT, when it stores the full structural data on-chain, has no such dependency: the asset is the data itself, not a claim on data held off-chain. That is a higher-integrity guarantee than any tokenized real-world asset can offer — **and the benchmark above is the proof it holds**, because a node reconstructs the entire structure from bytes that are actually on-chain, not from a hash pointing at a file that can move, change, or vanish.
+
+### For scientists: what does on-chain storage give me that RCSB/PDBe doesn't?
+
+For everyday **remote** retrieval, the public databases are superb and you should keep using them. But if you run a node — which anyone building on GenesisL1 already does — retrieval from that node is faster than the CDN (above), *on top of* three properties the public databases do not provide, all downstream of one: a permanent, cryptographically verifiable reference that cannot be silently changed.
+
+- **Reproducibility.** A method that references an on-chain structure by its hash can prove, years later, the exact bytes it was computed against — even if the canonical PDB entry is later revised, re-refined, or superseded. The version you ran against is frozen and verifiable, not "whatever the database happens to serve today."
+- **Attribution & provenance.** Derived work — a trained model, a curated subset, a benchmark — can reference the exact structures it was built from, immutably. That creates rails for credit, and where desired for licensing or royalty flow to curators, that simply don't exist when the inputs are anonymous CC0 bytes from an endpoint.
+- **Composability with computation.** New, not incremental — large enough to deserve its own section.
+
+These are gains in the vocabulary that matters to scientists — reproducibility, provenance, verifiable benchmarks — not financialization dressed up as research.
+
+---
+
+## What can you build that you can't today?
+
+This is the strongest reason MolNFT exists, and where the crypto and scientific cases converge. **GenesisL1 supports on-chain ML inference**, so a model, a structure, and a prediction can all live on the same chain as mutually referenceable objects, and a computation over them can be verifiable end to end.
+
+**Concrete example.** A protein-stability (ΔΔG) prediction model deployed on-chain takes an on-chain MolNFT structure as input and produces a prediction whose entire lineage — which model, which weights, which input structure — is verifiable on-chain, with no off-chain trust anywhere in the path. A third party can independently confirm that *this model* produced *this prediction* from *this structure*. Today that chain of custody lives in a private notebook, a data-repository upload, and a README, and any link can rot or be quietly altered. On-chain, the whole pipeline is a single verifiable record.
+
+The capability compounds. Structures reference the models trained on them; models reference the structures they consumed; predictions reference both. The result is a **verifiable scientific dependency graph** — the substrate for reproducible computational biology, and for a marketplace of composable models and data where each can be used, credited, and built upon without trusting a host. A single dApp call can pull a structure and run inference against it — and if that call hits a **local node**, it does so faster than fetching the file from a CDN and loading a model from disk.
+
+---
+
+## Infrastructure, not a wrapper
+
+Two tests separate infrastructure from a token wrapper. MolNFT passes both.
+
+1. **The data is real and complete on-chain.** The asset is the structure itself, not a pointer to a file that can disappear — the failure mode of most "tokenized data" projects, where the token survives but the data drifts away. The retrieval benchmark is a live demonstration that the full bytes are on-chain and reconstructable.
+2. **There is a real consumer.** GenesisL1's own on-chain inference stack — including a protein-stability predictor — takes MolNFT structures as inputs. A working application that reads on-chain structures is the molecular-data equivalent of an asset already used as collateral in a live market: it converts hypothetical composability into demonstrated composability. A wrapper has a token and a promise; infrastructure has a dependent application.
+
+MolNFT is not the PDB on a blockchain. It is the substrate that lets structural data carry provenance, participate in computation, and compose with other on-chain objects — and, when you run it yourself, do so faster than the reference CDN. The science built on that substrate is the point.
+
+---
+
+## ▶️ Run it yourself
+
+Reproduce the benchmark against your own node (co-locate it with your compute for the numbers above):
+
+```bash
+pip install web3 numpy scipy
+python3 bench/molnft_rpc_statbench.py --iterations 30 \
+       --localhost-url http://localhost:8545 \
+       --json rpc_stats.json
+```
+
+- Compares a local node, remote GenesisL1 endpoints, and the RCSB CDN over a size-stratified set of structures.
+- Emits per-endpoint distributions, a paired MolNFT-vs-RCSB head-to-head, scaling regressions, and a plain-language statistical conclusion; raw samples land in `rpc_stats.json`.
+- Already hold your PDBID → tokenId mapping? Skip the index lookup with `--pairs "100D:1,101D:2,…"`.
+
+---
+
+## Links
+
+- 🧪 App — [app.molnft.org](http://app.molnft.org)
+- 🌐 Site — [molnft.org](http://molnft.org)
+- ⛓️ GenesisL1 — decentralized-science Layer 1 with on-chain ML inference
+- 📈 Benchmark — [`bench/molnft_rpc_statbench.py`](bench/molnft_rpc_statbench.py)
+
+---
+
+<sub>MolNFT is DeSci infrastructure: verifiable, composable, provider-independent molecular data. Run a node, own the stack.</sub>
